@@ -118,14 +118,301 @@
         </div>
 
         <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-          <button onclick="logoutUser()" id="userInitialBadge" title="Klik untuk Logout" class="w-9 h-9 rounded-full bg-brand-50 text-brand-700 font-bold text-xs flex items-center justify-center border border-brand-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-colors cursor-pointer">
+          <div id="userInitialBadge" title="Profil User" class="w-9 h-9 rounded-full bg-brand-50 text-brand-700 font-bold text-xs flex items-center justify-center border border-brand-200">
             TK
+          </div>
+          <button onclick="logoutUser()" id="logoutBtn" title="Keluar dari akun" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors cursor-pointer">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Keluar</span>
           </button>
         </div>
       </header>
 
       <!-- Main Content Container -->
       <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-7xl w-full mx-auto">
+
+        <!-- VIEW: DAFTAR DATA ANAK -->
+        <section id="view-children" class="space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <button onclick="openChildModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl shadow-sm transition-colors">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>+ Daftar Anak</span>
+              </button>
+              <div class="flex items-center gap-2 w-full sm:w-auto">
+                <div class="relative flex-1 sm:w-64">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                  <input id="searchChildInput" oninput="renderChildrenTable()" type="text" placeholder="Cari nama atau kode..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <button onclick="renderChildrenTable()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-xl transition-colors">Cari</button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase">
+                  <tr>
+                    <th class="py-3 px-4 font-semibold">Kode MR</th>
+                    <th class="py-3 px-4 font-semibold">Anak</th>
+                    <th class="py-3 px-4 font-semibold">Tanggal Lahir</th>
+                    <th class="py-3 px-4 font-semibold">Usia Kehamilan</th>
+                    <th class="py-3 px-4 font-semibold">Riwayat</th>
+                    <th class="py-3 px-4 font-semibold text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="childrenTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: DASHBOARD / AKTIVITAS TERAKHIR -->
+        <section id="view-dashboard" class="hidden space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
+                <i data-lucide="users" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <p class="text-xs font-medium text-slate-500">Total Anak Terdaftar</p>
+                <p id="statTotalChildren" class="text-2xl font-bold text-slate-900">0</p>
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i data-lucide="clipboard-list" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <p class="text-xs font-medium text-slate-500">Total Pengukuran</p>
+                <p id="statTotalRecords" class="text-2xl font-bold text-slate-900">0</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm font-bold text-slate-900">Aktivitas Terakhir</h2>
+              <button onclick="clearActivities()" class="text-xs font-medium text-rose-600 hover:underline">Bersihkan Log</button>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase">
+                  <tr>
+                    <th class="py-3 px-4 font-semibold w-12">No</th>
+                    <th class="py-3 px-4 font-semibold">Deskripsi</th>
+                    <th class="py-3 px-4 font-semibold">Waktu</th>
+                    <th class="py-3 px-4 font-semibold">Tipe</th>
+                  </tr>
+                </thead>
+                <tbody id="activityTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: PREVIEW ANAK & 5 GRAFIK WHO -->
+        <section id="view-preview" class="hidden space-y-5">
+          <!-- Detail Biodata -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4 print-card">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <button onclick="navigate('children')" class="no-print p-1.5 rounded-lg hover:bg-slate-100 text-slate-500" title="Kembali">
+                  <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                </button>
+                <h2 class="text-base font-bold text-slate-900">Detail Anak</h2>
+                <span id="previewCodeBadge" class="text-xs font-mono px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">MR-0000</span>
+              </div>
+              <button onclick="editCurrentChild()" class="no-print text-xs font-semibold text-brand-600 hover:underline flex items-center gap-1">
+                <i data-lucide="square-pen" class="w-3.5 h-3.5"></i> Edit Biodata
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+              <div class="space-y-1.5">
+                <div class="flex gap-2"><span class="w-28 text-slate-500 shrink-0">Nama Anak</span><span id="detName" class="font-semibold text-slate-900">: -</span></div>
+                <div class="flex gap-2"><span class="w-28 text-slate-500 shrink-0">JK / Tgl Lahir</span><span id="detGenderDob" class="text-slate-700">: -</span></div>
+              </div>
+              <div class="space-y-1.5">
+                <div class="flex gap-2"><span class="w-28 text-slate-500 shrink-0">Usia Kehamilan</span><span id="detGA" class="text-slate-700">: -</span></div>
+                <div class="flex gap-2"><span class="w-28 text-slate-500 shrink-0">TB Ayah / Ibu</span><span id="detParentsHeight" class="text-slate-700">: -</span></div>
+              </div>
+              <div class="space-y-1.5">
+                <div class="flex gap-2"><span class="w-28 text-slate-500 shrink-0">MPH (Potensi)</span><span id="detMPH" class="text-slate-700">: -</span></div>
+                <div class="flex gap-2"><span class="w-28 text-slate-500 shrink-0">No. WhatsApp</span><span id="detPhone" class="text-slate-700">: -</span></div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 no-print">
+              <button onclick="openAntroModal()" class="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-xl shadow-sm">
+                <i data-lucide="plus" class="w-4 h-4"></i> + Antro
+              </button>
+              <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl shadow-sm">
+                <i data-lucide="printer" class="w-4 h-4"></i> PDF / Cetak
+              </button>
+              <button onclick="shareWhatsApp()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm">
+                <i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp
+              </button>
+              <button onclick="copySummaryClipboard()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold rounded-xl shadow-sm">
+                <i data-lucide="copy" class="w-4 h-4"></i> Salin Ringkasan
+              </button>
+            </div>
+          </div>
+
+          <!-- 5 Grafik WHO -->
+          <div class="space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
+              <h3 id="titleChartBB" class="text-sm font-bold text-slate-900 mb-3">1. Grafik Berat Badan Menurut Umur 0–60 Bulan</h3>
+              <div class="chart-wrapper relative h-72 w-full"><canvas id="chartBB"></canvas></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
+              <h3 id="titleChartTB" class="text-sm font-bold text-slate-900 mb-3">2. Grafik Panjang / Tinggi Badan Menurut Umur 0–60 Bulan</h3>
+              <div class="chart-wrapper relative h-72 w-full"><canvas id="chartTB"></canvas></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
+              <h3 id="titleChartLK" class="text-sm font-bold text-slate-900 mb-3">3. Grafik Lingkar Kepala Menurut Umur 0–60 Bulan</h3>
+              <div class="chart-wrapper relative h-72 w-full"><canvas id="chartLK"></canvas></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
+              <h3 id="titleChartBBTB" class="text-sm font-bold text-slate-900 mb-3">4. Grafik Berat Badan Menurut Panjang / Tinggi</h3>
+              <div class="chart-wrapper relative h-72 w-full"><canvas id="chartBBTB"></canvas></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
+              <h3 id="titleChartIMT" class="text-sm font-bold text-slate-900 mb-3">5. Grafik Indeks Massa Tubuh Menurut Umur 0–60 Bulan</h3>
+              <div class="chart-wrapper relative h-72 w-full"><canvas id="chartIMT"></canvas></div>
+            </div>
+          </div>
+
+          <!-- Tabel Data Antro -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3 print-card">
+            <h3 class="text-sm font-bold text-slate-900">Data Antropometri</h3>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-[11px] uppercase">
+                  <tr>
+                    <th class="py-3 px-4 font-semibold w-10">No</th>
+                    <th class="py-3 px-4 font-semibold">Tgl Periksa / Usia</th>
+                    <th class="py-3 px-4 font-semibold">Usia Koreksi</th>
+                    <th class="py-3 px-4 font-semibold">BB</th>
+                    <th class="py-3 px-4 font-semibold">TB / PB</th>
+                    <th class="py-3 px-4 font-semibold">LK</th>
+                    <th class="py-3 px-4 font-semibold">IMT</th>
+                    <th class="py-3 px-4 font-semibold">Status BB/U</th>
+                    <th class="py-3 px-4 font-semibold text-right no-print">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="antroTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 flex justify-around py-2 z-30 no-print">
+    <button onclick="navigate('children')" id="mnav-children" class="flex flex-col items-center gap-0.5 text-brand-600 text-[11px] font-medium">
+      <i data-lucide="users" class="w-5 h-5"></i>
+      <span>Data Anak</span>
+    </button>
+    <button onclick="navigate('dashboard')" id="mnav-dashboard" class="flex flex-col items-center gap-0.5 text-slate-500 text-[11px] font-medium">
+      <i data-lucide="activity" class="w-5 h-5"></i>
+      <span>Aktivitas</span>
+    </button>
+  </nav>
+
+  <!-- MODAL: TAMBAH / EDIT ANAK -->
+  <div id="childModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="childModalTitle" class="text-base font-bold text-slate-900">Daftar Anak Baru</h3>
+        <button onclick="closeModal('childModal')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="childForm" onsubmit="saveChild(event)" class="space-y-3">
+        <input type="hidden" id="childIdInput">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Anak</label>
+          <input id="childNameInput" type="text" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Kelamin</label>
+            <select id="childGenderInput" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="L">Laki-laki</option>
+              <option value="P">Perempuan</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Lahir</label>
+            <input id="childDobInput" type="date" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">GA (Minggu)</label>
+            <input id="childGaInput" type="number" min="22" max="44" value="40" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">TB Ayah (cm)</label>
+            <input id="childFatherHInput" type="number" step="0.1" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">TB Ibu (cm)</label>
+            <input id="childMotherHInput" type="number" step="0.1" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">No. WhatsApp (Opsional)</label>
+          <input id="childPhoneInput" type="text" placeholder="+628..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('childModal')" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Batal</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: TAMBAH / EDIT ANTROPOMETRI -->
+  <div id="antroModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="antroModalTitle" class="text-base font-bold text-slate-900">Tambah Data Antropometri</h3>
+        <button onclick="closeModal('antroModal')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="antroForm" onsubmit="saveAntro(event)" class="space-y-3">
+        <input type="hidden" id="antroIdInput">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Periksa</label>
+          <input id="antroDateInput" type="date" required onchange="updateAntroAgePreview()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+          <p id="antroAgePreview" class="text-[11px] text-brand-600 mt-1 font-medium"></p>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">BB (kg)</label>
+            <input id="antroBBInput" type="number" step="0.01" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">TB/PB (cm)</label>
+            <input id="antroTBInput" type="number" step="0.1" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">LK (cm)</label>
+            <input id="antroLKInput" type="number" step="0.1" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan (Opsional)</label>
+          <input id="antroNoteInput" type="text" placeholder="Contoh: Sehat, aktif" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('antroModal')" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Batal</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
         <!-- ================================================= -->
   <!-- MODAL: LOGIN / REGISTER                           -->
@@ -184,6 +471,68 @@
   </div>
 
   <script>
+    // =========================================================================
+    // 1. DATA REFERENSI LMS WHO (0–60 BULAN) & KALKULASI Z-SCORE
+    // Format setiap titik: [x, L, M, S]
+    // Catatan: Ini titik sampel LMS agar grafik & Z-score langsung berjalan.
+    // =========================================================================
+    const WHO_REF = {
+      L: {
+        bbu: [[0,0.3487,3.3464,0.14602],[3,0.1738,6.3762,0.11727],[6,0.1395,7.934,0.10958],[12,0.0942,9.6479,0.1088],[24,-0.0137,12.1515,0.11426],[36,-0.0994,14.3429,0.12051],[48,-0.1773,16.3489,0.12695],[60,-0.2512,18.3366,0.13426]],
+        tbu: [[0,1,49.8842,0.03795],[3,1,61.4292,0.03328],[6,1,67.6236,0.03165],[12,1,75.7488,0.03137],[24,1,87.1161,0.03507],[36,1,96.0835,0.03858],[48,1,103.3273,0.04103],[60,1,109.9638,0.04281]],
+        lku: [[0,1,34.4618,0.03686],[3,1,40.5135,0.02975],[6,1,43.3306,0.02892],[12,1,46.0661,0.02883],[24,1,48.2738,0.02935],[36,1,49.4903,0.02957],[48,1,50.2528,0.02958],[60,1,50.7429,0.02951]],
+        bbtb: [[45,-0.3521,2.441,0.09182],[60,-0.3521,5.9616,0.0825],[75,-0.3521,9.5008,0.0819],[90,-0.3521,12.7118,0.0846],[105,-0.3521,16.7166,0.0894],[120,-0.3521,22.4114,0.0987]],
+        imtu: [[0,-0.3053,13.4069,0.0956],[3,-0.1727,16.866,0.0815],[6,-0.1066,17.3396,0.0794],[12,-0.1066,16.8195,0.0801],[24,-0.1558,15.7364,0.0824],[36,-0.3305,15.5656,0.0837],[48,-0.5162,15.2912,0.0872],[60,-0.7387,15.1743,0.0942]]
+      },
+      P: {
+        bbu: [[0,0.3809,3.2322,0.14171],[3,0.0402,5.8458,0.12619],[6,-0.0756,7.297,0.12204],[12,-0.1815,8.9481,0.12268],[24,-0.2522,11.4775,0.12764],[36,-0.3137,13.8503,0.13428],[48,-0.3812,16.0697,0.14223],[60,-0.453,18.2193,0.15061]],
+        tbu: [[0,1,49.1477,0.0379],[3,1,59.8029,0.03558],[6,1,65.7311,0.03479],[12,1,74.015,0.03495],[24,1,85.7153,0.03837],[36,1,95.0515,0.04011],[48,1,102.7312,0.042],[60,1,109.4233,0.0439]],
+        lku: [[0,1,33.8787,0.03496],[3,1,39.5328,0.03198],[6,1,42.1995,0.0314],[12,1,44.8965,0.03095],[24,1,47.1869,0.03071],[36,1,48.5105,0.03037],[48,1,49.3177,0.02998],[60,1,49.855,0.0296]],
+        bbtb: [[45,-0.3833,2.4607,0.09029],[60,-0.3833,5.8878,0.0872],[75,-0.3833,9.2088,0.0879],[90,-0.3833,12.5056,0.0914],[105,-0.3833,16.647,0.0977],[120,-0.3833,22.469,0.1072]],
+        imtu: [[0,-0.0631,13.3363,0.0928],[3,-0.0159,16.3609,0.0878],[6,-0.0159,16.8856,0.0871],[12,-0.0159,16.3603,0.0874],[24,-0.0801,15.3826,0.0882],[36,-0.2286,15.2768,0.0905],[48,-0.4094,15.1748,0.0954],[60,-0.6305,15.2496,0.1027]]
+      }
+    };
+
+    function getLMS(table, x) {
+      if (!table || !table.length) return { L: 1, M: 1, S: 0.1 };
+      if (x <= table[0][0]) return { L: table[0][1], M: table[0][2], S: table[0][3] };
+      const last = table[table.length - 1];
+      if (x >= last[0]) return { L: last[1], M: last[2], S: last[3] };
+      for (let i = 0; i < table.length - 1; i++) {
+        const a = table[i], b = table[i + 1];
+        if (x >= a[0] && x <= b[0]) {
+          const t = (x - a[0]) / (b[0] - a[0]);
+          return {
+            L: a[1] + t * (b[1] - a[1]),
+            M: a[2] + t * (b[2] - a[2]),
+            S: a[3] + t * (b[3] - a[3])
+          };
+        }
+      }
+      return { L: last[1], M: last[2], S: last[3] };
+    }
+
+    function valueAtZ(lms, z) {
+      const { L, M, S } = lms;
+      if (Math.abs(L) < 1e-6) return M * Math.exp(S * z);
+      return M * Math.pow(1 + L * S * z, 1 / L);
+    }
+
+    function calcZScore(value, lms) {
+      if (value === null || value === undefined || isNaN(value) || value <= 0) return null;
+      const { L, M, S } = lms;
+      if (Math.abs(L) < 1e-6) return Math.log(value / M) / S;
+      return (Math.pow(value / M, L) - 1) / (L * S);
+    }
+
+    function interpretBBU(z) {
+      if (z === null) return { label: '-', cls: 'bg-slate-100 text-slate-600' };
+      if (z < -3) return { label: `Sangat Kurang (${z.toFixed(2)})`, cls: 'bg-rose-100 text-rose-700' };
+      if (z < -2) return { label: `Kurang (${z.toFixed(2)})`, cls: 'bg-amber-100 text-amber-700' };
+      if (z <= 1) return { label: `Normal (${z.toFixed(2)})`, cls: 'bg-emerald-100 text-emerald-700' };
+      return { label: `Risiko Lebih (${z.toFixed(2)})`, cls: 'bg-amber-100 text-amber-700' };
+    }
+
     // =========================================================================
     // 2. STATE & KONEKSI DATABASE GOOGLE SHEETS
     // Tempel URL Web App Google Apps Script Anda di bawah ini.
@@ -277,12 +626,20 @@
       btn.disabled = true;
       btn.textContent = 'Memproses...';
       try {
-        const res = await fetch(SHEET_API_URL, {
+        const apiUrl = SHEET_API_URL.trim();
+        const res = await fetch(apiUrl, {
           method: 'POST',
+          redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action: authMode, identifier, username: identifier, email, password, name })
         });
-        const data = await res.json();
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (parseErr) {
+          throw new Error('Respons bukan JSON. Pastikan akses Web App diset "Siapa saja" (Anyone) dan URL berakhiran /exec.');
+        }
         if (data.status === 'ok' && data.user) {
           currentUser = data.user;
           localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
@@ -297,7 +654,8 @@
           showToast(data.message || 'Gagal autentikasi', 'error');
         }
       } catch (err) {
-        showToast('Gagal menghubungi Google Sheets', 'error');
+        console.error('Auth error:', err);
+        showToast(err.message || 'Gagal menghubungi Google Sheets', 'error');
       } finally {
         btn.disabled = false;
         btn.textContent = authMode === 'register' ? 'Daftar Akun' : 'Masuk';
@@ -341,9 +699,13 @@
 
     // Ambil seluruh data milik user yang login dari Google Sheets
     async function pullFromSheet() {
-      if (!SHEET_API_URL || !currentUser) return;
+      const apiUrl = SHEET_API_URL.trim();
+      if (!apiUrl || !currentUser) return;
       try {
-        const res = await fetch(`${SHEET_API_URL}?userId=${encodeURIComponent(currentUser.id)}`);
+        const res = await fetch(`${apiUrl}?userId=${encodeURIComponent(currentUser.id)}`, {
+          method: 'GET',
+          redirect: 'follow'
+        });
         const data = await res.json();
         if (data.status === 'ok') {
           state = {
@@ -362,16 +724,19 @@
           showToast('Data tersinkronisasi dari Google Sheets', 'info');
         }
       } catch (e) {
+        console.error('Pull error:', e);
         showToast('Gagal memuat dari Google Sheets, menampilkan cache lokal', 'error');
       }
     }
 
     // Simpan otomatis setiap perubahan milik user yang login ke Google Sheets
     async function pushToSheet() {
-      if (!SHEET_API_URL || !currentUser) return;
+      const apiUrl = SHEET_API_URL.trim();
+      if (!apiUrl || !currentUser) return;
       try {
-        const res = await fetch(SHEET_API_URL, {
+        const res = await fetch(apiUrl, {
           method: 'POST',
+          redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             action: 'sync_all',
@@ -386,6 +751,7 @@
           showToast('Sinkronisasi ke Google Sheets gagal', 'error');
         }
       } catch (e) {
+        console.error('Push error:', e);
         showToast('Koneksi ke Google Sheets gagal', 'error');
       }
     }
@@ -449,25 +815,25 @@
       const crumbEl = document.getElementById('pageBreadcrumb');
 
       if (view === 'dashboard') {
-        document.getElementById('view-dashboard').classList.remove('hidden');
-        document.getElementById('nav-btn-dashboard').classList.add('bg-brand-50', 'text-brand-600');
-        document.getElementById('mnav-dashboard').classList.replace('text-slate-500', 'text-brand-600');
-        titleEl.textContent = 'Aktivitas Terakhir';
-        crumbEl.innerHTML = 'Home &rsaquo; Aktivitas Terakhir';
+        document.getElementById('view-dashboard')?.classList.remove('hidden');
+        document.getElementById('nav-btn-dashboard')?.classList.add('bg-brand-50', 'text-brand-600');
+        document.getElementById('mnav-dashboard')?.classList.replace('text-slate-500', 'text-brand-600');
+        if (titleEl) titleEl.textContent = 'Aktivitas Terakhir';
+        if (crumbEl) crumbEl.innerHTML = 'Home &rsaquo; Aktivitas Terakhir';
         renderDashboard();
       } else if (view === 'preview' && childId) {
         currentChildId = childId;
-        document.getElementById('view-preview').classList.remove('hidden');
-        document.getElementById('nav-btn-children').classList.add('bg-brand-50', 'text-brand-600');
-        titleEl.textContent = 'Preview Anak';
-        crumbEl.innerHTML = 'Home &rsaquo; Daftar Data Anak &rsaquo; Preview Anak';
+        document.getElementById('view-preview')?.classList.remove('hidden');
+        document.getElementById('nav-btn-children')?.classList.add('bg-brand-50', 'text-brand-600');
+        if (titleEl) titleEl.textContent = 'Preview Anak';
+        if (crumbEl) crumbEl.innerHTML = 'Home &rsaquo; Daftar Data Anak &rsaquo; Preview Anak';
         renderPreview();
       } else {
-        document.getElementById('view-children').classList.remove('hidden');
-        document.getElementById('nav-btn-children').classList.add('bg-brand-50', 'text-brand-600');
-        document.getElementById('mnav-children').classList.replace('text-slate-500', 'text-brand-600');
-        titleEl.textContent = 'Daftar Data Anak';
-        crumbEl.innerHTML = 'Home &rsaquo; Daftar Data Anak';
+        document.getElementById('view-children')?.classList.remove('hidden');
+        document.getElementById('nav-btn-children')?.classList.add('bg-brand-50', 'text-brand-600');
+        document.getElementById('mnav-children')?.classList.replace('text-slate-500', 'text-brand-600');
+        if (titleEl) titleEl.textContent = 'Daftar Data Anak';
+        if (crumbEl) crumbEl.innerHTML = 'Home &rsaquo; Daftar Data Anak';
         renderChildrenTable();
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
