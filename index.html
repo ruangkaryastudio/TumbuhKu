@@ -60,7 +60,8 @@
       .no-print { display: none !important; }
       .print-full { margin-left: 0 !important; padding: 0 !important; max-width: 100% !important; }
       .print-card { box-shadow: none !important; border: 1px solid #e2e8f0 !important; break-inside: avoid; margin-bottom: 16px !important; }
-      .chart-wrapper { height: 260px !important; page-break-inside: avoid; }
+      .charts-scroll-container { max-height: none !important; overflow: visible !important; }
+      .chart-wrapper { height: 280px !important; page-break-inside: avoid; }
     }
   </style>
 </head>
@@ -252,33 +253,33 @@
               <button onclick="shareWhatsApp()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm">
                 <i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp
               </button>
-              <button onclick="copySummaryClipboard()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold rounded-xl shadow-sm">
-                <i data-lucide="copy" class="w-4 h-4"></i> Salin Ringkasan
-              </button>
+          <!-- 5 Grafik WHO (dalam kotak yang bisa di-scroll) -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-card">
+            <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+              <h2 class="text-sm font-bold text-slate-900">Grafik Pertumbuhan WHO (1–5)</h2>
+              <span class="text-[11px] text-slate-500 no-print">Scroll di dalam kotak untuk melihat grafik 1–5</span>
             </div>
-          </div>
-
-          <!-- 5 Grafik WHO -->
-          <div class="space-y-4">
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
-              <h3 id="titleChartBB" class="text-sm font-bold text-slate-900 mb-3">1. Grafik Berat Badan Menurut Umur 0–60 Bulan</h3>
-              <div class="chart-wrapper relative h-72 w-full"><canvas id="chartBB"></canvas></div>
-            </div>
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
-              <h3 id="titleChartTB" class="text-sm font-bold text-slate-900 mb-3">2. Grafik Panjang / Tinggi Badan Menurut Umur 0–60 Bulan</h3>
-              <div class="chart-wrapper relative h-72 w-full"><canvas id="chartTB"></canvas></div>
-            </div>
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
-              <h3 id="titleChartLK" class="text-sm font-bold text-slate-900 mb-3">3. Grafik Lingkar Kepala Menurut Umur 0–60 Bulan</h3>
-              <div class="chart-wrapper relative h-72 w-full"><canvas id="chartLK"></canvas></div>
-            </div>
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
-              <h3 id="titleChartBBTB" class="text-sm font-bold text-slate-900 mb-3">4. Grafik Berat Badan Menurut Panjang / Tinggi</h3>
-              <div class="chart-wrapper relative h-72 w-full"><canvas id="chartBBTB"></canvas></div>
-            </div>
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
-              <h3 id="titleChartIMT" class="text-sm font-bold text-slate-900 mb-3">5. Grafik Indeks Massa Tubuh Menurut Umur 0–60 Bulan</h3>
-              <div class="chart-wrapper relative h-72 w-full"><canvas id="chartIMT"></canvas></div>
+            <div class="charts-scroll-container max-h-[72vh] overflow-y-auto p-4 sm:p-5 space-y-5">
+              <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 print-card">
+                <h3 id="titleChartBB" class="text-sm font-bold text-slate-900 mb-3">1. Grafik Berat Badan Menurut Umur 0–60 Bulan</h3>
+                <div class="chart-wrapper relative h-80 sm:h-96 w-full"><canvas id="chartBB"></canvas></div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 print-card">
+                <h3 id="titleChartTB" class="text-sm font-bold text-slate-900 mb-3">2. Grafik Panjang / Tinggi Badan Menurut Umur 0–60 Bulan</h3>
+                <div class="chart-wrapper relative h-80 sm:h-96 w-full"><canvas id="chartTB"></canvas></div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 print-card">
+                <h3 id="titleChartLK" class="text-sm font-bold text-slate-900 mb-3">3. Grafik Lingkar Kepala Menurut Umur 0–60 Bulan</h3>
+                <div class="chart-wrapper relative h-80 sm:h-96 w-full"><canvas id="chartLK"></canvas></div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 print-card">
+                <h3 id="titleChartBBTB" class="text-sm font-bold text-slate-900 mb-3">4. Grafik Berat Badan Menurut Panjang / Tinggi</h3>
+                <div class="chart-wrapper relative h-80 sm:h-96 w-full"><canvas id="chartBBTB"></canvas></div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 print-card">
+                <h3 id="titleChartIMT" class="text-sm font-bold text-slate-900 mb-3">5. Grafik Indeks Massa Tubuh Menurut Umur 0–60 Bulan</h3>
+                <div class="chart-wrapper relative h-80 sm:h-96 w-full"><canvas id="chartIMT"></canvas></div>
+              </div>
             </div>
           </div>
 
@@ -539,8 +540,8 @@
     // Jika masih kosong, data akan tersimpan sementara di browser (LocalStorage).
     // =========================================================================
     const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbxYpFAEz6KxdUKJp4ZYGa4PY_x5ISvkUBqOfmPlLQoHfR65FFaKGDYTf6Ay-zatBRGJAw/exec';
-    const USER_KEY = 'tumbuhku_user_v4';
-    const STORAGE_KEY = 'tumbuhku_state_v4';
+    const USER_KEY = 'tumbuhku_user_v5';
+    const STORAGE_KEY = 'tumbuhku_state_v5';
     const DEFAULT_STATE = {
       children: [],
       records: [],
