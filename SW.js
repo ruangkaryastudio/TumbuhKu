@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tumbuhku-v3';
+const CACHE_NAME = 'tumbuhku-v4';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
