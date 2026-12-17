@@ -245,7 +245,7 @@
 
             <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 no-print">
               <button onclick="openAntroModal()" class="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-xl shadow-sm">
-                <i data-lucide="plus" class="w-4 h-4"></i> + Antro
+                <i data-lucide="plus" class="w-4 h-4"></i> Antro
               </button>
               <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl shadow-sm">
                 <i data-lucide="printer" class="w-4 h-4"></i> PDF / Cetak
@@ -253,6 +253,9 @@
               <button onclick="shareWhatsApp()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm">
                 <i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp
               </button>
+            </div>
+          </div>
+
           <!-- 5 Grafik WHO (dalam kotak yang bisa di-scroll) -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-card">
             <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
@@ -540,8 +543,8 @@
     // Jika masih kosong, data akan tersimpan sementara di browser (LocalStorage).
     // =========================================================================
     const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbxYpFAEz6KxdUKJp4ZYGa4PY_x5ISvkUBqOfmPlLQoHfR65FFaKGDYTf6Ay-zatBRGJAw/exec';
-    const USER_KEY = 'tumbuhku_user_v5';
-    const STORAGE_KEY = 'tumbuhku_state_v5';
+    const USER_KEY = 'tumbuhku_user_v1';
+    const STORAGE_KEY = 'tumbuhku_state_v1';
     const DEFAULT_STATE = {
       children: [],
       records: [],
