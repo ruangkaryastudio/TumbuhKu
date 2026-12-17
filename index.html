@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TumbuhKu (Aplikasi Tumbuh Kembang Anak WHO Based)</title>
+  <!-- PWA & Icons -->
+  <meta name="theme-color" content="#2563eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="TumbuhKu">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Load Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Load Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* Custom thin scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Print styling for A4 PDF export */
+    @media print {
+      body { background: #ffffff !important; }
+      .no-print { display: none !important; }
+      .print-full { margin-left: 0 !important; padding: 0 !important; max-width: 100% !important; }
+      .print-card { box-shadow: none !important; border: 1px solid #e2e8f0 !important; break-inside: avoid; margin-bottom: 16px !important; }
+      .chart-wrapper { height: 260px !important; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 no-print pointer-events-none"></div>
+
+  <!-- App Shell -->
+  <div class="flex min-h-screen">
+    
+    <!-- Desktop Slim Sidebar -->
+    <aside class="hidden md:flex flex-col items-center w-16 bg-white border-r border-slate-200 py-4 fixed inset-y-0 left-0 z-30 no-print">
+      <!-- Brand Logo SVG -->
+      <div class="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center text-white shadow-sm mb-6 cursor-pointer" onclick="navigate('children')" title="TumbuhKu">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 17l6-6 4 4 8-8"></path>
+          <path d="M17 7h4v4"></path>
+        </svg>
+      </div>
+
+      <nav class="flex flex-col gap-2 flex-1 w-full px-2">
+        <button onclick="navigate('children')" id="nav-btn-children" class="nav-btn group relative flex items-center justify-center h-11 w-full rounded-xl text-slate-500 hover:bg-slate-100 transition-colors" title="Daftar Data Anak">
+          <i data-lucide="users" class="w-5 h-5"></i>
+          <span class="absolute left-14 bg-slate-800 text-white text-xs px-2.5 py-1 rounded-md opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">Daftar Data Anak</span>
+        </button>
+
+        <button onclick="navigate('dashboard')" id="nav-btn-dashboard" class="nav-btn group relative flex items-center justify-center h-11 w-full rounded-xl text-slate-500 hover:bg-slate-100 transition-colors" title="Aktivitas Terakhir">
+          <i data-lucide="activity" class="w-5 h-5"></i>
+          <span class="absolute left-14 bg-slate-800 text-white text-xs px-2.5 py-1 rounded-md opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">Aktivitas Terakhir</span>
+        </button>
+      </nav>
+
+      <div class="w-full px-2">
+        <button onclick="exportBackupJSON()" class="group relative flex items-center justify-center h-11 w-full rounded-xl text-slate-500 hover:bg-slate-100 transition-colors" title="Backup Data JSON">
+          <i data-lucide="download" class="w-5 h-5"></i>
+          <span class="absolute left-14 bg-slate-800 text-white text-xs px-2.5 py-1 rounded-md opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">Backup Data JSON</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="flex-1 md:ml-16 flex flex-col min-w-0 pb-20 md:pb-8 print-full">
+      
+      <!-- Top Header -->
+      <header class="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-slate-200 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 no-print">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="md:hidden w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center text-white shrink-0">
+            <i data-lucide="trending-up" class="w-4 h-4"></i>
+          </div>
+          <div class="truncate">
+            <h1 id="pageTitle" class="text-base sm:text-lg font-bold text-slate-900 truncate">Daftar Data Anak</h1>
+            <p id="pageBreadcrumb" class="text-xs text-slate-500 hidden sm:block">Home &rsaquo; Daftar Data Anak</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <button onclick="logoutUser()" id="userInitialBadge" title="Klik untuk Logout" class="w-9 h-9 rounded-full bg-brand-50 text-brand-700 font-bold text-xs flex items-center justify-center border border-brand-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-colors cursor-pointer">
+            TK
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Content Container -->
+      <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-7xl w-full mx-auto">
+
+        <!-- ================================================= -->
+  <!-- MODAL: LOGIN / REGISTER                           -->
+  <!-- ================================================= -->
+  <div id="authOverlay" class="hidden fixed inset-0 z-[90] bg-slate-50 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm p-6 space-y-5">
+      <div class="text-center space-y-1.5">
+        <div class="w-12 h-12 rounded-2xl bg-brand-600 text-white flex items-center justify-center mx-auto shadow-sm">
+          <i data-lucide="trending-up" class="w-6 h-6"></i>
+        </div>
+        <h2 class="text-lg font-bold text-slate-900">TumbuhKu</h2>
+        <p id="authSubtitle" class="text-xs text-slate-500">Masuk untuk mengelola data tumbuh kembang anak Anda.</p>
+      </div>
+
+      <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-3.5">
+        <div id="authNameWrap" class="hidden">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap</label>
+          <input id="authNameInput" type="text" placeholder="Contoh: Budi Santoso" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+        </div>
+        <div id="authEmailWrap" class="hidden">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+          <input id="authEmailInput" type="email" placeholder="contoh@email.com" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+        </div>
+        <div>
+          <label id="authUsernameLabel" class="block text-xs font-semibold text-slate-700 mb-1">Username atau Email</label>
+          <input id="authUsernameInput" type="text" required placeholder="Masukkan username atau email" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+          <input id="authPasswordInput" type="password" required placeholder="Masukkan password" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+        </div>
+        <button id="authSubmitBtn" type="submit" class="w-full py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl shadow-sm transition-colors">
+          Masuk
+        </button>
+      </form>
+
+      <div class="text-center text-xs text-slate-500">
+        <span id="authSwitchText">Belum punya akun?</span>
+        <button type="button" onclick="toggleAuthMode()" id="authSwitchBtn" class="text-brand-600 font-semibold hover:underline ml-1">Daftar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================= -->
+  <!-- MODAL: KONFIRMASI HAPUS (PENGGANTI confirm())     -->
+  <!-- ================================================= -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-5 space-y-4">
+      <h3 class="text-base font-bold text-slate-900">Konfirmasi Hapus</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600">Apakah Anda yakin ingin menghapus data ini?</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('confirmModal')" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Batal</button>
+        <button id="confirmOkBtn" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 2. STATE & KONEKSI DATABASE GOOGLE SHEETS
+    // Tempel URL Web App Google Apps Script Anda di bawah ini.
+    // Jika masih kosong, data akan tersimpan sementara di browser (LocalStorage).
+    // =========================================================================
+    const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbxYpFAEz6KxdUKJp4ZYGa4PY_x5ISvkUBqOfmPlLQoHfR65FFaKGDYTf6Ay-zatBRGJAw/exec';
+    const USER_KEY = 'tumbuhku_user_v1';
+    const STORAGE_KEY = 'tumbuhku_state_v1';
+    const DEFAULT_STATE = {
+      children: [],
+      records: [],
+      activities: []
+    };
+
+    let currentUser = loadUser();
+    let authMode = 'login';
+    let state = loadState();
+    let currentChildId = null;
+    let charts = {};
+
+    function loadUser() {
+      try {
+        const raw = localStorage.getItem(USER_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function getUserStorageKey() {
+      return currentUser ? `${STORAGE_KEY}_${currentUser.id}` : STORAGE_KEY;
+    }
+
+    function getInitials(name) {
+      const parts = String(name || 'TK').trim().split(/\s+/).filter(Boolean);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return (parts[0] || 'TK').slice(0, 2).toUpperCase();
+    }
+
+    function updateUserBadge() {
+      const badge = document.getElementById('userInitialBadge');
+      if (!badge) return;
+      if (currentUser) {
+        badge.textContent = getInitials(currentUser.name);
+        const contact = currentUser.email ? `${currentUser.username} / ${currentUser.email}` : currentUser.username;
+        badge.title = `${currentUser.name} (${contact}) — Klik untuk Logout`;
+      } else {
+        badge.textContent = 'TK';
+        badge.title = 'Belum Login';
+      }
+    }
+
+    function toggleAuthMode() {
+      authMode = authMode === 'login' ? 'register' : 'login';
+      const isReg = authMode === 'register';
+      document.getElementById('authNameWrap').classList.toggle('hidden', !isReg);
+      document.getElementById('authNameInput').required = isReg;
+      document.getElementById('authEmailWrap').classList.toggle('hidden', !isReg);
+      document.getElementById('authEmailInput').required = isReg;
+      document.getElementById('authUsernameLabel').textContent = isReg ? 'Username' : 'Username atau Email';
+      document.getElementById('authUsernameInput').placeholder = isReg ? 'Contoh: budi_santoso' : 'Masukkan username atau email';
+      document.getElementById('authSubmitBtn').textContent = isReg ? 'Daftar Akun' : 'Masuk';
+      document.getElementById('authSubtitle').textContent = isReg
+        ? 'Buat akun baru agar data anak Anda tersimpan terpisah.'
+        : 'Masuk untuk mengelola data tumbuh kembang anak Anda.';
+      document.getElementById('authSwitchText').textContent = isReg ? 'Sudah punya akun?' : 'Belum punya akun?';
+      document.getElementById('authSwitchBtn').textContent = isReg ? 'Masuk' : 'Daftar';
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const identifier = document.getElementById('authUsernameInput').value.trim().toLowerCase();
+      const email = document.getElementById('authEmailInput').value.trim().toLowerCase();
+      const password = document.getElementById('authPasswordInput').value;
+      const name = document.getElementById('authNameInput').value.trim();
+
+      if (!SHEET_API_URL) {
+        // Fallback mode lokal jika URL Google Sheets belum diisi
+        const localUser = { id: 'local_' + identifier, username: identifier, email: email || '', name: name || identifier };
+        currentUser = localUser;
+        localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
+        state = loadState();
+        updateUserBadge();
+        document.getElementById('authOverlay').classList.add('hidden');
+        navigate('children');
+        showToast(`Masuk lokal sebagai ${currentUser.name}`);
+        return;
+      }
+
+      const btn = document.getElementById('authSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Memproses...';
+      try {
+        const res = await fetch(SHEET_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: authMode, identifier, username: identifier, email, password, name })
+        });
+        const data = await res.json();
+        if (data.status === 'ok' && data.user) {
+          currentUser = data.user;
+          localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
+          state = loadState();
+          updateUserBadge();
+          document.getElementById('authOverlay').classList.add('hidden');
+          document.getElementById('authForm').reset();
+          navigate('children');
+          await pullFromSheet();
+          showToast(`Selamat datang, ${currentUser.name}`);
+        } else {
+          showToast(data.message || 'Gagal autentikasi', 'error');
+        }
+      } catch (err) {
+        showToast('Gagal menghubungi Google Sheets', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = authMode === 'register' ? 'Daftar Akun' : 'Masuk';
+      }
+    }
+
+    function logoutUser() {
+      if (!currentUser) return;
+      currentUser = null;
+      currentChildId = null;
+      localStorage.removeItem(USER_KEY);
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      updateUserBadge();
+      document.getElementById('authOverlay').classList.remove('hidden');
+      showToast('Anda telah keluar', 'info');
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(getUserStorageKey());
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        return {
+          children: Array.isArray(parsed.children) ? parsed.children : [],
+          records: Array.isArray(parsed.records) ? parsed.records : [],
+          activities: Array.isArray(parsed.activities) ? parsed.activities : []
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(getUserStorageKey(), JSON.stringify(state));
+      } catch (e) {
+        showToast('Gagal menyimpan ke LocalStorage', 'error');
+      }
+      pushToSheet();
+    }
+
+    // Ambil seluruh data milik user yang login dari Google Sheets
+    async function pullFromSheet() {
+      if (!SHEET_API_URL || !currentUser) return;
+      try {
+        const res = await fetch(`${SHEET_API_URL}?userId=${encodeURIComponent(currentUser.id)}`);
+        const data = await res.json();
+        if (data.status === 'ok') {
+          state = {
+            children: Array.isArray(data.children) ? data.children : [],
+            records: Array.isArray(data.records) ? data.records : [],
+            activities: Array.isArray(data.activities) ? data.activities : []
+          };
+          localStorage.setItem(getUserStorageKey(), JSON.stringify(state));
+          if (!document.getElementById('view-preview').classList.contains('hidden') && currentChildId) {
+            renderPreview();
+          } else if (!document.getElementById('view-dashboard').classList.contains('hidden')) {
+            renderDashboard();
+          } else {
+            renderChildrenTable();
+          }
+          showToast('Data tersinkronisasi dari Google Sheets', 'info');
+        }
+      } catch (e) {
+        showToast('Gagal memuat dari Google Sheets, menampilkan cache lokal', 'error');
+      }
+    }
+
+    // Simpan otomatis setiap perubahan milik user yang login ke Google Sheets
+    async function pushToSheet() {
+      if (!SHEET_API_URL || !currentUser) return;
+      try {
+        const res = await fetch(SHEET_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'sync_all',
+            userId: currentUser.id,
+            children: state.children,
+            records: state.records,
+            activities: state.activities
+          })
+        });
+        const data = await res.json();
+        if (data.status !== 'ok') {
+          showToast('Sinkronisasi ke Google Sheets gagal', 'error');
+        }
+      } catch (e) {
+        showToast('Koneksi ke Google Sheets gagal', 'error');
+      }
+    }
+
+    function logActivity(desc, type) {
+      const now = new Date();
+      const time = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' +
+                   now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      state.activities.unshift({ id: 'a_' + Date.now(), desc, time, type });
+      if (state.activities.length > 50) state.activities.pop();
+    }
+
+    // =========================================================================
+    // 3. UTILITAS TANGGAL, USIA, & USIA KOREKSI
+    // =========================================================================
+    function formatDateShort(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso + 'T00:00:00');
+      return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: '2-digit' });
+    }
+
+    function diffMonthsExact(dobIso, dateIso) {
+      const d1 = new Date(dobIso + 'T00:00:00');
+      const d2 = new Date(dateIso + 'T00:00:00');
+      const days = (d2 - d1) / (1000 * 60 * 60 * 24);
+      return Math.max(0, days / 30.4375);
+    }
+
+    function formatAgeYMD(dobIso, dateIso, gaWeeks = 40, corrected = false) {
+      const start = new Date(dobIso + 'T00:00:00');
+      const end = new Date(dateIso + 'T00:00:00');
+      let totalDays = Math.floor((end - start) / (1000 * 60 * 60 * 24));
+      if (totalDays < 0) return '0 th 0 bl 0 hr';
+
+      if (corrected) {
+        if (gaWeeks >= 37 || totalDays > 730) return 'Tidak perlu';
+        const missingDays = (40 - gaWeeks) * 7;
+        totalDays = totalDays - missingDays;
+        if (totalDays < 0) return `PMA ${gaWeeks + Math.floor((end - start) / (7 * 86400000))} mg`;
+      }
+
+      const years = Math.floor(totalDays / 365.25);
+      const remAfterYears = totalDays - Math.floor(years * 365.25);
+      const months = Math.floor(remAfterYears / 30.4375);
+      const days = Math.max(0, Math.round(remAfterYears - months * 30.4375));
+      return `${years} th ${months} bl ${days} hr`;
+    }
+
+    // =========================================================================
+    // 4. NAVIGASI & UI HELPERS
+    // =========================================================================
+    function navigate(view, childId = null) {
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('bg-brand-50', 'text-brand-600'));
+      ['mnav-children', 'mnav-dashboard'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.classList.remove('text-brand-600'); el.classList.add('text-slate-500'); }
+      });
+
+      const titleEl = document.getElementById('pageTitle');
+      const crumbEl = document.getElementById('pageBreadcrumb');
+
+      if (view === 'dashboard') {
+        document.getElementById('view-dashboard').classList.remove('hidden');
+        document.getElementById('nav-btn-dashboard').classList.add('bg-brand-50', 'text-brand-600');
+        document.getElementById('mnav-dashboard').classList.replace('text-slate-500', 'text-brand-600');
+        titleEl.textContent = 'Aktivitas Terakhir';
+        crumbEl.innerHTML = 'Home &rsaquo; Aktivitas Terakhir';
+        renderDashboard();
+      } else if (view === 'preview' && childId) {
+        currentChildId = childId;
+        document.getElementById('view-preview').classList.remove('hidden');
+        document.getElementById('nav-btn-children').classList.add('bg-brand-50', 'text-brand-600');
+        titleEl.textContent = 'Preview Anak';
+        crumbEl.innerHTML = 'Home &rsaquo; Daftar Data Anak &rsaquo; Preview Anak';
+        renderPreview();
+      } else {
+        document.getElementById('view-children').classList.remove('hidden');
+        document.getElementById('nav-btn-children').classList.add('bg-brand-50', 'text-brand-600');
+        document.getElementById('mnav-children').classList.replace('text-slate-500', 'text-brand-600');
+        titleEl.textContent = 'Daftar Data Anak';
+        crumbEl.innerHTML = 'Home &rsaquo; Daftar Data Anak';
+        renderChildrenTable();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      lucide.createIcons();
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const color = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-800' : 'bg-emerald-600';
+      const el = document.createElement('div');
+      el.className = `${color} text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg pointer-events-auto transition-all duration-300`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.classList.add('opacity-0'); setTimeout(() => el.remove(), 300); }, 2800);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function confirmDelete(msg, onConfirm) {
+      document.getElementById('confirmMessage').textContent = msg;
+      const btn = document.getElementById('confirmOkBtn');
+      const clone = btn.cloneNode(true);
+      btn.parentNode.replaceChild(clone, btn);
+      clone.addEventListener('click', () => {
+        closeModal('confirmModal');
+        onConfirm();
+      });
+      openModal('confirmModal');
+    }
+
+    // =========================================================================
+    // 5. RENDER: DAFTAR ANAK & DASHBOARD
+    // =========================================================================
+    function renderChildrenTable() {
+      const q = (document.getElementById('searchChildInput').value || '').toLowerCase().trim();
+      const tbody = document.getElementById('childrenTableBody');
+      const filtered = state.children.filter(c =>
+        c.name.toLowerCase().includes(q) || c.id.toLowerCase().includes(q)
+      );
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400 text-sm">Belum ada data anak yang cocok.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(c => {
+        const recCount = state.records.filter(r => r.childId === c.id).length;
+        const avatarBg = c.gender === 'L' ? 'bg-blue-100 text-blue-700' : 'bg-pink-100 text-pink-700';
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3.5 px-4 font-mono text-xs text-slate-500 whitespace-nowrap">${c.id}</td>
+            <td class="py-3.5 px-4">
+              <button onclick="navigate('preview','${c.id}')" class="flex items-center gap-3 text-left group">
+                <span class="w-7 h-7 rounded-full ${avatarBg} text-xs font-bold flex items-center justify-center shrink-0">${c.gender}</span>
+                <span class="font-semibold text-slate-800 group-hover:text-brand-600 underline decoration-slate-300 group-hover:decoration-brand-500 underline-offset-2">${c.name}</span>
+              </button>
+            </td>
+            <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">${formatDateShort(c.dob)}</td>
+            <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">${c.ga || 40} minggu</td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-600">${recCount} data</span>
+            </td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+              <button onclick="openChildModal('${c.id}')" class="p-1.5 text-slate-500 hover:text-brand-600 rounded-lg hover:bg-brand-50 transition-colors" title="Edit">
+                <i data-lucide="square-pen" class="w-4 h-4"></i>
+              </button>
+              <button onclick="deleteChild('${c.id}')" class="p-1.5 text-slate-500 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors" title="Hapus">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function renderDashboard() {
+      document.getElementById('statTotalChildren').textContent = state.children.length;
+      document.getElementById('statTotalRecords').textContent = state.records.length;
+
+      const tbody = document.getElementById('activityTableBody');
+      if (!state.activities.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-400">Tidak ada data</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.activities.map((a, i) => `
+        <tr class="hover:bg-slate-50/70">
+          <td class="py-3 px-4 text-slate-500">${i + 1}</td>
+          <td class="py-3 px-4 text-slate-800">${a.desc}</td>
+          <td class="py-3 px-4 text-slate-500 whitespace-nowrap text-xs">${a.time}</td>
+          <td class="py-3 px-4 whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-brand-50 text-brand-700">${a.type}</span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function clearActivities() {
+      state.activities = [];
+      saveState();
+      renderDashboard();
+      showToast('Log aktivitas dibersihkan', 'info');
+    }
+
+    // =========================================================================
+    // 6. CRUD ANAK
+    // =========================================================================
+    function openChildModal(id = null) {
+      document.getElementById('childForm').reset();
+      document.getElementById('childIdInput').value = id || '';
+      if (id) {
+        const c = state.children.find(x => x.id === id);
+        if (!c) return;
+        document.getElementById('childModalTitle').textContent = 'Edit Data Anak';
+        document.getElementById('childNameInput').value = c.name;
+        document.getElementById('childGenderInput').value = c.gender;
+        document.getElementById('childDobInput').value = c.dob;
+        document.getElementById('childGaInput').value = c.ga || 40;
+        document.getElementById('childFatherHInput').value = c.fatherHeight || '';
+        document.getElementById('childMotherHInput').value = c.motherHeight || '';
+        document.getElementById('childPhoneInput').value = c.phone || '';
+      } else {
+        document.getElementById('childModalTitle').textContent = 'Daftar Anak Baru';
+        document.getElementById('childGaInput').value = 40;
+      }
+      openModal('childModal');
+    }
+
+    function editCurrentChild() {
+      if (currentChildId) openChildModal(currentChildId);
+    }
+
+    function saveChild(e) {
+      e.preventDefault();
+      const id = document.getElementById('childIdInput').value;
+      const payload = {
+        name: document.getElementById('childNameInput').value.trim().toUpperCase(),
+        gender: document.getElementById('childGenderInput').value,
+        dob: document.getElementById('childDobInput').value,
+        ga: parseInt(document.getElementById('childGaInput').value) || 40,
+        fatherHeight: parseFloat(document.getElementById('childFatherHInput').value) || null,
+        motherHeight: parseFloat(document.getElementById('childMotherHInput').value) || null,
+        phone: document.getElementById('childPhoneInput').value.trim()
+      };
+
+      if (id) {
+        const idx = state.children.findIndex(c => c.id === id);
+        if (idx >= 0) state.children[idx] = { ...state.children[idx], ...payload };
+        logActivity(`Memperbarui biodata anak: ${payload.name}`, 'Edit');
+        showToast('Data anak diperbarui');
+      } else {
+        const newId = 'MR-' + String(Date.now()).slice(-4);
+        state.children.unshift({ id: newId, ...payload, createdAt: new Date().toISOString() });
+        logActivity(`Mendaftarkan anak baru: ${payload.name} (${newId})`, 'Registrasi');
+        showToast('Anak baru berhasil didaftarkan');
+      }
+
+      saveState();
+      closeModal('childModal');
+      if (!document.getElementById('view-preview').classList.contains('hidden')) renderPreview();
+      else renderChildrenTable();
+    }
+
+    function deleteChild(id) {
+      const c = state.children.find(x => x.id === id);
+      if (!c) return;
+      confirmDelete(`Hapus data ${c.name} beserta seluruh riwayat antro-nya?`, () => {
+        state.children = state.children.filter(x => x.id !== id);
+        state.records = state.records.filter(r => r.childId !== id);
+        logActivity(`Menghapus data anak: ${c.name}`, 'Hapus');
+        saveState();
+        renderChildrenTable();
+        showToast('Data anak dihapus', 'info');
+      });
+    }
+
+    // =========================================================================
+    // 7. RENDER: PREVIEW ANAK, TABEL ANTRO, & 5 GRAFIK WHO
+    // =========================================================================
+    function renderPreview() {
+      const child = state.children.find(c => c.id === currentChildId);
+      if (!child) { navigate('children'); return; }
+
+      const genderLabel = child.gender === 'L' ? 'Laki-laki' : 'Perempuan';
+      document.getElementById('previewCodeBadge').textContent = child.id;
+      document.getElementById('detName').textContent = `: ${child.name}`;
+      document.getElementById('detGenderDob').textContent = `: ${genderLabel} / ${formatDateShort(child.dob)}`;
+      document.getElementById('detGA').textContent = `: ${child.ga || 40} mg`;
+      document.getElementById('detParentsHeight').textContent = `: ${child.fatherHeight || '-'} / ${child.motherHeight || '-'} cm`;
+      document.getElementById('detPhone').textContent = `: ${child.phone || '-'}`;
+
+      // Hitung MPH (Mid-Parental Height)
+      let mphText = '-';
+      if (child.fatherHeight && child.motherHeight) {
+        const mph = child.gender === 'L'
+          ? (child.fatherHeight + child.motherHeight + 13) / 2
+          : (child.fatherHeight + child.motherHeight - 13) / 2;
+        mphText = `${mph.toFixed(1)} cm (±8.5 cm)`;
+      }
+      document.getElementById('detMPH').textContent = `: ${mphText}`;
+
+      // Update judul grafik
+      document.getElementById('titleChartBB').textContent = `1. Grafik Berat Badan Menurut Umur 0–60 Bulan Anak ${genderLabel}`;
+      document.getElementById('titleChartTB').textContent = `2. Grafik Panjang / Tinggi Badan Menurut Umur 0–60 Bulan Anak ${genderLabel}`;
+      document.getElementById('titleChartLK').textContent = `3. Grafik Lingkar Kepala Menurut Umur 0–60 Bulan Anak ${genderLabel}`;
+      document.getElementById('titleChartBBTB').textContent = `4. Grafik Berat Badan Menurut Panjang / Tinggi Anak ${genderLabel}`;
+      document.getElementById('titleChartIMT').textContent = `5. Grafik Indeks Massa Tubuh Menurut Umur 0–60 Bulan Anak ${genderLabel}`;
+
+      const recs = state.records
+        .filter(r => r.childId === child.id)
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      renderAntroTable(child, recs);
+      renderAllCharts(child, [...recs].reverse());
+      lucide.createIcons();
+    }
+
+    function renderAntroTable(child, recs) {
+      const tbody = document.getElementById('antroTableBody');
+
+      if (!recs.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">Belum ada data pengukuran. Klik tombol "+ Antro" untuk menambahkan.</td></tr>`;
+        return;
+      }
+
+      const refBBU = WHO_REF[child.gender].bbu;
+      tbody.innerHTML = recs.map((r, i) => {
+        const ageMonths = diffMonthsExact(child.dob, r.date);
+        const imt = r.tb ? (r.bb / Math.pow(r.tb / 100, 2)) : null;
+        const zBBU = calcZScore(r.bb, getLMS(refBBU, ageMonths));
+        const zBadge = interpretBBU(zBBU);
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-3 px-4 text-slate-500">${i + 1}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <div class="font-medium text-slate-800">${formatDateShort(r.date)}</div>
+              <div class="text-[11px] text-slate-500">${formatAgeYMD(child.dob, r.date, child.ga, false)}</div>
+            </td>
+            <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${formatAgeYMD(child.dob, r.date, child.ga, true)}</td>
+            <td class="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">${Number(r.bb).toFixed(2)} kg</td>
+            <td class="py-3 px-4 text-slate-700 whitespace-nowrap">${Number(r.tb).toFixed(1)} cm</td>
+            <td class="py-3 px-4 text-slate-700 whitespace-nowrap">${r.lk ? Number(r.lk).toFixed(1) + ' cm' : '-'}</td>
+            <td class="py-3 px-4 text-slate-700 whitespace-nowrap">${imt ? imt.toFixed(1) : '-'}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${zBadge.cls}">${zBadge.label}</span>
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap no-print">
+              <button onclick="openAntroModal('${r.id}')" class="p-1 text-slate-500 hover:text-brand-600 rounded-md hover:bg-brand-50"><i data-lucide="square-pen" class="w-4 h-4"></i></button>
+              <button onclick="deleteAntro('${r.id}')" class="p-1 text-slate-500 hover:text-rose-600 rounded-md hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function buildWhoChart(canvasId, refTable, xMin, xMax, xStep, xLabel, yLabel, childPoints) {
+      const ctx = document.getElementById(canvasId);
+      if (!ctx) return;
+      if (charts[canvasId]) charts[canvasId].destroy();
+
+      const zConfigs = [
+        { z: 3,  label: '+3 SD', color: '#1e293b', width: 1.4, dash: [] },
+        { z: 2,  label: '+2 SD', color: '#ef4444', width: 1.4, dash: [] },
+        { z: 1,  label: '+1 SD', color: '#f59e0b', width: 1.2, dash: [4, 4] },
+        { z: 0,  label: '0 (Median)', color: '#16a34a', width: 1.8, dash: [] },
+        { z: -1, label: '-1 SD', color: '#f59e0b', width: 1.2, dash: [4, 4] },
+        { z: -2, label: '-2 SD', color: '#ef4444', width: 1.4, dash: [] },
+        { z: -3, label: '-3 SD', color: '#1e293b', width: 1.4, dash: [] }
+      ];
+
+      const datasets = zConfigs.map(cfg => {
+        const data = [];
+        for (let x = xMin; x <= xMax; x += xStep) {
+          data.push({ x, y: Number(valueAtZ(getLMS(refTable, x), cfg.z).toFixed(2)) });
+        }
+        return {
+          label: cfg.label,
+          data,
+          borderColor: cfg.color,
+          borderWidth: cfg.width,
+          borderDash: cfg.dash,
+          pointRadius: 0,
+          pointHoverRadius: 0,
+          fill: false,
+          tension: 0.25,
+          order: 2
+        };
+      });
+
+      datasets.push({
+        label: 'Data Anak',
+        data: childPoints,
+        borderColor: '#2563eb',
+        backgroundColor: '#3b82f6',
+        borderWidth: 2,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        pointBackgroundColor: '#ffffff',
+        pointBorderColor: '#2563eb',
+        pointBorderWidth: 2,
+        fill: false,
+        tension: 0.1,
+        order: 1
+      });
+
+      charts[canvasId] = new Chart(ctx, {
+        type: 'line',
+        data: { datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'nearest', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title: (items) => `${xLabel}: ${Number(items[0].parsed.x).toFixed(1)}`,
+                label: (item) => `${item.dataset.label}: ${item.parsed.y}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              type: 'linear',
+              min: xMin,
+              max: xMax,
+              title: { display: true, text: xLabel, font: { size: 11, weight: '600' }, color: '#475569' },
+              grid: { color: '#e2e8f0' },
+              ticks: {
+                font: { size: 10 },
+                stepSize: xMax <= 60 ? 6 : 5,
+                callback: (val) => {
+                  if (xMax === 60 && val % 12 === 0) return val === 0 ? '0' : `${val/12} th`;
+                  return val;
+                }
+              }
+            },
+            y: {
+              title: { display: true, text: yLabel, font: { size: 11, weight: '600' }, color: '#475569' },
+              grid: { color: '#e2e8f0' },
+              ticks: { font: { size: 10 } }
+            }
+          }
+        }
+      });
+    }
+
+    function renderAllCharts(child, recsAsc) {
+      const ref = WHO_REF[child.gender];
+      const bbPts = recsAsc.map(r => ({ x: Number(diffMonthsExact(child.dob, r.date).toFixed(2)), y: r.bb }));
+      const tbPts = recsAsc.map(r => ({ x: Number(diffMonthsExact(child.dob, r.date).toFixed(2)), y: r.tb }));
+      const lkPts = recsAsc.filter(r => r.lk).map(r => ({ x: Number(diffMonthsExact(child.dob, r.date).toFixed(2)), y: r.lk }));
+      const bbtbPts = recsAsc.filter(r => r.tb && r.bb).map(r => ({ x: r.tb, y: r.bb })).sort((a, b) => a.x - b.x);
+      const imtPts = recsAsc.filter(r => r.tb && r.bb).map(r => ({
+        x: Number(diffMonthsExact(child.dob, r.date).toFixed(2)),
+        y: Number((r.bb / Math.pow(r.tb / 100, 2)).toFixed(2))
+      }));
+
+      buildWhoChart('chartBB', ref.bbu, 0, 60, 1, 'Umur (Bulan)', 'Berat (kg)', bbPts);
+      buildWhoChart('chartTB', ref.tbu, 0, 60, 1, 'Umur (Bulan)', 'Panjang / Tinggi (cm)', tbPts);
+      buildWhoChart('chartLK', ref.lku, 0, 60, 1, 'Umur (Bulan)', 'Lingkar Kepala (cm)', lkPts);
+      buildWhoChart('chartBBTB', ref.bbtb, 45, 120, 2.5, 'Panjang / Tinggi (cm)', 'Berat (kg)', bbtbPts);
+      buildWhoChart('chartIMT', ref.imtu, 0, 60, 1, 'Umur (Bulan)', 'IMT (kg/m²)', imtPts);
+    }
+
+    // =========================================================================
+    // 8. CRUD ANTROPOMETRI
+    // =========================================================================
+    function openAntroModal(recId = null) {
+      document.getElementById('antroForm').reset();
+      document.getElementById('antroIdInput').value = recId || '';
+      if (recId) {
+        const r = state.records.find(x => x.id === recId);
+        if (!r) return;
+        document.getElementById('antroModalTitle').textContent = 'Edit Data Antropometri';
+        document.getElementById('antroDateInput').value = r.date;
+        document.getElementById('antroBBInput').value = r.bb;
+        document.getElementById('antroTBInput').value = r.tb;
+        document.getElementById('antroLKInput').value = r.lk || '';
+        document.getElementById('antroNoteInput').value = r.note || '';
+      } else {
+        document.getElementById('antroModalTitle').textContent = 'Tambah Data Antropometri';
+        document.getElementById('antroDateInput').value = new Date().toISOString().split('T')[0];
+      }
+      updateAntroAgePreview();
+      openModal('antroModal');
+    }
+
+    function updateAntroAgePreview() {
+      const child = state.children.find(c => c.id === currentChildId);
+      const dateVal = document.getElementById('antroDateInput').value;
+      const el = document.getElementById('antroAgePreview');
+      if (child && dateVal) {
+        el.textContent = `Usia saat periksa: ${formatAgeYMD(child.dob, dateVal, child.ga, false)}`;
+      } else {
+        el.textContent = '';
+      }
+    }
+
+    function saveAntro(e) {
+      e.preventDefault();
+      if (!currentChildId) return;
+      const id = document.getElementById('antroIdInput').value;
+      const child = state.children.find(c => c.id === currentChildId);
+      const payload = {
+        date: document.getElementById('antroDateInput').value,
+        bb: parseFloat(document.getElementById('antroBBInput').value),
+        tb: parseFloat(document.getElementById('antroTBInput').value),
+        lk: parseFloat(document.getElementById('antroLKInput').value) || null,
+        note: document.getElementById('antroNoteInput').value.trim()
+      };
+
+      if (id) {
+        const idx = state.records.findIndex(r => r.id === id);
+        if (idx >= 0) state.records[idx] = { ...state.records[idx], ...payload };
+        logActivity(`Memperbarui pengukuran ${child.name} (${formatDateShort(payload.date)})`, 'Edit Antro');
+        showToast('Data antropometri diperbarui');
+      } else {
+        state.records.push({ id: 'r_' + Date.now(), childId: currentChildId, ...payload, selected: false });
+        logActivity(`Menambahkan pengukuran ${child.name}: BB ${payload.bb}kg, TB ${payload.tb}cm`, 'Antro');
+        showToast('Data antropometri ditambahkan');
+      }
+      saveState();
+      closeModal('antroModal');
+      renderPreview();
+    }
+
+    function deleteAntro(recId) {
+      confirmDelete('Hapus data pengukuran ini?', () => {
+        state.records = state.records.filter(r => r.id !== recId);
+        saveState();
+        renderPreview();
+        showToast('Data pengukuran dihapus', 'info');
+      });
+    }
+
+    // =========================================================================
+    // 9. SHARE, WHATSAPP, & BACKUP
+    // =========================================================================
+    function buildSummaryText() {
+      const child = state.children.find(c => c.id === currentChildId);
+      if (!child) return '';
+      const recs = state.records.filter(r => r.childId === child.id).sort((a, b) => new Date(b.date) - new Date(a.date));
+      const latest = recs[0];
+      let text = `*Ringkasan Tumbuh Kembang Anak*\nNama: ${child.name}\nTgl Lahir: ${formatDateShort(child.dob)} (GA ${child.ga || 40} mg)\n`;
+      if (latest) {
+        const age = formatAgeYMD(child.dob, latest.date);
+        const zBBU = calcZScore(latest.bb, getLMS(WHO_REF[child.gender].bbu, diffMonthsExact(child.dob, latest.date)));
+        text += `\nPengukuran Terakhir (${formatDateShort(latest.date)} / ${age}):\n`;
+        text += `- BB: ${latest.bb} kg (Z-score BB/U: ${zBBU !== null ? zBBU.toFixed(2) : '-'})\n`;
+        text += `- TB/PB: ${latest.tb} cm\n`;
+        text += `- LK: ${latest.lk ? latest.lk + ' cm' : '-'}`;
+      }
+      return text;
+    }
+
+    function shareWhatsApp() {
+      const child = state.children.find(c => c.id === currentChildId);
+      if (!child) return;
+      const phone = (child.phone || '').replace(/[^0-9]/g, '');
+      const text = encodeURIComponent(buildSummaryText());
+      const url = phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`;
+      window.open(url, '_blank');
+    }
+
+    function copyTextFallback(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('Gagal menyalin teks', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function copySummaryClipboard() {
+      copyTextFallback(buildSummaryText(), 'Ringkasan disalin ke clipboard');
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `backup-tumbuh-kembang-${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      showToast('Backup JSON berhasil diunduh');
+    }
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    // INIT & SERVICE WORKER (PWA)
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      updateUserBadge();
+      if (!currentUser) {
+        document.getElementById('authOverlay').classList.remove('hidden');
+        lucide.createIcons();
+      } else {
+        navigate('children');
+        pullFromSheet();
+      }
+    });
+
+    // Daftarkan Service Worker hanya di origin HTTP/HTTPS (bukan blob:/file: saat preview)
+    const isSwSupported =
+      'serviceWorker' in navigator &&
+      (window.location.protocol === 'https:' || window.location.protocol === 'http:') &&
+      !window.location.href.startsWith('blob:');
+
+    if (isSwSupported) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then((reg) => console.log('Service Worker terdaftar:', reg.scope))
+          .catch((err) => console.warn('Service Worker tidak aktif:', err));
+      });
+    }
+  </script>
+</body>
+</html>
