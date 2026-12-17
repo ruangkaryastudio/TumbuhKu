@@ -1,1 +1,0 @@
-{ "name": "TumbuhKu (Aplikasi Tumbuh Kembang Anak WHO Based)", "short_name": "TumbuhKu", "description": "Aplikasi pencatatan dan pemantauan tumbuh kembang anak usia 0–60 bulan berbasis WHO Child Growth Standards.", "start_url": "./index.html", <!-- ... existing code ... -->
